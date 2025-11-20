@@ -24,7 +24,6 @@ namespace EVCharging.WPFClient.ViewModels
         private VehicleResponseDto _selectedVehicle;
 
         // Các trường dữ liệu trên màn hình
-        [ObservableProperty] private int _vehicleId;
         [ObservableProperty] private int _postId;
         [ObservableProperty] private DateTime _selectedDate = DateTime.Now;
         [ObservableProperty] private int _selectedHour; // Mặc định 8h sáng
@@ -62,10 +61,9 @@ namespace EVCharging.WPFClient.ViewModels
             {
                 // Tạo ngày giờ start từ Date và Hour user chọn
                 var startTime = new DateTime(SelectedDate.Year, SelectedDate.Month, SelectedDate.Day, SelectedHour, 0, 0);
-
                 var dto = new CreateReservationDto
                 {
-                    VehicleId = VehicleId,
+                    VehicleId = SelectedVehicle.Id,
                     ChargingPostId = PostId,
                     TimeSlotStart = startTime,
                     SlotCount = SlotCount

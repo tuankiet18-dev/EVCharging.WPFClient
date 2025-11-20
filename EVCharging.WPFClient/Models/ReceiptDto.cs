@@ -12,12 +12,22 @@ namespace EVCharging.WPFClient.Models
         [JsonPropertyName("id")]
         public int Id { get; set; }
 
+        [JsonPropertyName("createAt")]
+        public DateTime CreateAt { get; set; }
+
         [JsonPropertyName("totalCost")]
         public decimal TotalCost { get; set; }
 
-        [JsonPropertyName("energyConsumed")]
-        public double EnergyConsumed { get; set; }
+        [JsonPropertyName("status")]
+        public string Status { get; set; }
+    }
 
-        // Thêm các trường khác nếu muốn hiển thị (Ngày giờ, Tên trạm...)
+    public class PagedResult<T>
+    {
+        [JsonPropertyName("items")]
+        public List<T> Items { get; set; }
+
+        [JsonPropertyName("totalItemCount")]
+        public int TotalItemCount { get; set; }
     }
 }

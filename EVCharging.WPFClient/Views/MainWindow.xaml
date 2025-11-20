@@ -26,6 +26,13 @@
 
             <Separator Visibility="Hidden" Width="10"/>
 
+            <Button Content="Biên lai" 
+                    Command="{Binding OpenHistoryCommand}"
+                    Padding="15,5"
+                    Background="#2196F3" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+
+            <Separator Visibility="Hidden" Width="10"/>
+
             <Button Content="⚡ Quét QR Sạc" 
                     Command="{Binding OpenChargingCommand}"
                     Padding="15,5"

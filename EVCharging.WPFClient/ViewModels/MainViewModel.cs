@@ -77,5 +77,14 @@ namespace EVCharging.WPFClient.ViewModels
             // hoặc ShowDialog() để bắt buộc đóng cửa sổ sạc mới được làm việc khác)
             chargingWindow.Show();
         }
+
+        [RelayCommand]
+        private void OpenHistory()
+        {
+            // 1. Lấy cửa sổ Lịch sử từ DI
+            var historyWindow = _serviceProvider.GetRequiredService<ReceiptHistoryView>();
+            // 2. Hiển thị
+            historyWindow.Show();
+        }
     }
 }

@@ -43,6 +43,9 @@ namespace EVCharging.WPFClient
 
                     services.AddTransient<ChargingViewModel>();
                     services.AddTransient<ChargingView>();
+
+                    services.AddTransient<ReceiptHistoryViewModel>();
+                    services.AddTransient<ReceiptHistoryView>();
                 })
                 .Build();
         }

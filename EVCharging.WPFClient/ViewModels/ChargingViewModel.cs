@@ -2,7 +2,9 @@
 using CommunityToolkit.Mvvm.Input;
 using EVCharging.WPFClient.Models;
 using EVCharging.WPFClient.Services;
+using EVCharging.WPFClient.Views;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
@@ -12,6 +14,7 @@ namespace EVCharging.WPFClient.ViewModels
     public partial class ChargingViewModel : BaseViewModel
     {
         private readonly ApiService _apiService;
+        private readonly IServiceProvider _serviceProvider;
         private HubConnection _hubConnection;
         private int _currentSessionId;
 
@@ -40,9 +43,10 @@ namespace EVCharging.WPFClient.ViewModels
         [ObservableProperty] private decimal _cost;
         [ObservableProperty] private string _timeRemaining;
 
-        public ChargingViewModel(ApiService apiService)
+        public ChargingViewModel(ApiService apiService, IServiceProvider serviceProvider)
         {
             _apiService = apiService;
+            _serviceProvider = serviceProvider;
             // Khởi tạo SignalR ngay khi vào màn hình (nhưng chưa start)
             InitializeSignalR();
         }
@@ -199,26 +203,54 @@ namespace EVCharging.WPFClient.ViewModels
             IsBusy = true;
             try
             {
+                // 1. Gọi API báo Server là xong rồi, tính tiền đi
                 var receipt = await _apiService.CompleteSessionAsync(_currentSessionId);
 
-                // Rời nhóm SignalR
-                if (_hubConnection.State == HubConnectionState.Connected)
+                // --- BỔ SUNG: DỌN DẸP SIGNALR ---
+                if (_hubConnection != null)
                 {
-                    await _hubConnection.InvokeAsync("LeaveSessionGroup", _currentSessionId);
+                    // Nếu đang kết nối thì xin rời nhóm trước (lịch sự)
+                    if (_hubConnection.State == HubConnectionState.Connected)
+                    {
+                        try
+                        {
+                            // Rời nhóm chat của session này
+                            await _hubConnection.InvokeAsync("LeaveSessionGroup", _currentSessionId);
+                        }
+                        catch { /* Kệ lỗi nếu server đã đóng trước */ }
+
+                        // Ngắt kết nối socket luôn
+                        await _hubConnection.StopAsync();
+                    }
+
+                    // Hủy đối tượng để giải phóng RAM
+                    await _hubConnection.DisposeAsync();
+                    _hubConnection = null; // Xóa tham chiếu
+                }
+                // --------------------------------
+
+                // 2. Mở màn hình Lịch sử (Biên lai)
+                var historyWindow = _serviceProvider.GetRequiredService<ReceiptHistoryView>();
+
+                // (Optional) Nếu bạn muốn truyền cái biên lai mới nhất sang để nó highlight lên
+                if (historyWindow.DataContext is ReceiptHistoryViewModel vm)
+                {
+                    // Bạn có thể viết thêm hàm Reload hoặc AddManual bên ViewModel kia
+                    // vm.Receipts.Insert(0, receipt); 
                 }
 
-                // Reset giao diện về ban đầu
-                IsPaused = false;
-                IsScanning = true;
-                StatusMessage = "";
-                PostIdInput = "";
-                BatteryPercentage = 0;
-                EnergyConsumed = 0;
-                Cost = 0;
-                TimeRemaining = "";
+                historyWindow.Show();
 
-                MessageBox.Show($"Hoàn tất!\nTổng tiền: {receipt.TotalCost:N0} VNĐ\nĐiện: {receipt.EnergyConsumed} kWh",
-                                "Hóa đơn", MessageBoxButton.OK, MessageBoxImage.Information);
+                // 3. Đóng cửa sổ sạc hiện tại
+                // Cách đóng an toàn: Tìm cửa sổ nào đang giữ ViewModel này thì đóng nó
+                foreach (Window window in Application.Current.Windows)
+                {
+                    if (window.DataContext == this)
+                    {
+                        window.Close();
+                        break;
+                    }
+                }
             }
             catch (Exception ex)
             {

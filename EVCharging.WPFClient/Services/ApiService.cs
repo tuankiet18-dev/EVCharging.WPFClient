@@ -19,7 +19,17 @@ namespace EVCharging.WPFClient.Services
 
         public ApiService()
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(BaseUrl) };
+            // 1. Tạo bộ xử lý để BỎ QUA lỗi SSL (Dành cho dev localhost)
+            var handler = new HttpClientHandler();
+            handler.ServerCertificateCustomValidationCallback =
+                (sender, cert, chain, sslPolicyErrors) => true; // <--- Luôn return true (Tin tưởng tuyệt đối)
+
+            // 2. Truyền handler vào HttpClient
+            _httpClient = new HttpClient(handler)
+            {
+                BaseAddress = new Uri(BaseUrl)
+            };
+
             _httpClient.DefaultRequestHeaders.Accept.Add(
                 new MediaTypeWithQualityHeaderValue("application/json"));
         }
@@ -69,11 +79,16 @@ namespace EVCharging.WPFClient.Services
         // Gọi API: GET /api/vehicle/my (Hãy kiểm tra lại Route controller của bạn xem là vehicle hay vehicles)
         public async Task<List<VehicleResponseDto>> GetMyVehiclesAsync()
         {
-            var response = await _httpClient.GetAsync("/api/vehicle/my");
+            var response = await _httpClient.GetAsync("/api/vehicle/my-approved");
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true // <--- QUAN TRỌNG: Bỏ qua phân biệt hoa thường
+            };
 
             if (response.IsSuccessStatusCode)
             {
-                return await response.Content.ReadFromJsonAsync<List<VehicleResponseDto>>();
+                return await response.Content.ReadFromJsonAsync<List<VehicleResponseDto>>(options);
             }
 
             var error = await response.Content.ReadAsStringAsync();
@@ -150,6 +165,40 @@ namespace EVCharging.WPFClient.Services
 
             var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             return await response.Content.ReadFromJsonAsync<ReceiptDto>(options);
+        }
+
+        public async Task<List<ReceiptDto>> GetReceiptHistoryAsync()
+        {
+            // Giả sử API của bạn là: GET /api/receipts
+            // (Bạn nhớ kiểm tra lại route bên Backend nhé)
+            var response = await _httpClient.GetAsync("/api/receipts?pageNumber=1&pageSize=5"); // Lấy 100 cái xem cho đã
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new Exception($"API Error: {response.StatusCode}");
+            }
+
+            // --- ĐOẠN DEBUG ---
+            var json = await response.Content.ReadAsStringAsync();
+            System.Windows.MessageBox.Show(json, "JSON Raw Data");
+            // ------------------
+
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var result = JsonSerializer.Deserialize<PagedResult<ReceiptDto>>(json, options);
+
+            return result?.Items ?? new List<ReceiptDto>();
+        }
+
+        public async Task<ReceiptDetailDto> GetReceiptDetailAsync(int id)
+        {
+            var response = await _httpClient.GetAsync($"/api/receipts/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                return await response.Content.ReadFromJsonAsync<ReceiptDetailDto>(options);
+            }
+
+            return null;
         }
     }
 

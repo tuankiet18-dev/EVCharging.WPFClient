@@ -9,7 +9,7 @@ namespace EVCharging.WPFClient.Models
 {
     public class VehicleResponseDto
     {
-        [JsonPropertyName("id")]
+        [JsonPropertyName("vehicleId")]
         public int Id { get; set; }
 
         [JsonPropertyName("plate")]
