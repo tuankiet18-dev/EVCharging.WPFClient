@@ -1,0 +1,100 @@
+﻿<Window x:Class="EVCharging.WPFClient.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:EVCharging.WPFClient"
+        mc:Ignorable="d"
+        Title="Trạm sạc EV - Trang chủ" Height="500" Width="800"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Lịch đặt sắp tới" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+
+            <Separator Visibility="Hidden" Width="30"/>
+
+            <Button Content="+ Đặt chỗ mới" 
+                    Command="{Binding OpenCreateReservationCommand}"
+                    Padding="15,5"
+                    Background="#2196F3" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+
+            <Separator Visibility="Hidden" Width="10"/>
+
+            <Button Content="⚡ Quét QR Sạc" 
+                    Command="{Binding OpenChargingCommand}"
+                    Padding="15,5"
+                    Background="#FF9800" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand">
+                <Button.Effect>
+                    <DropShadowEffect BlurRadius="5" ShadowDepth="2" Opacity="0.3"/>
+                </Button.Effect>
+            </Button>
+        </StackPanel>
+
+        <ListView Grid.Row="1" ItemsSource="{Binding Reservations}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Margin" Value="0,0,0,10"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                </Style>
+            </ListView.ItemContainerStyle>
+
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="#F5F5F5" CornerRadius="8" Padding="15" BorderBrush="#E0E0E0" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock FontSize="16" FontWeight="Bold" Foreground="#333">
+                                    <Run Text="{Binding TimeSlotStart, StringFormat='HH:mm'}"/>
+                                    <Run Text=" - "/>
+                                    <Run Text="{Binding TimeSlotEnd, StringFormat='HH:mm'}"/>
+                                    <Run Text="  |  "/>
+                                    <Run Text="{Binding TimeSlotStart, StringFormat='dd/MM/yyyy'}"/>
+                                </TextBlock>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                    <TextBlock Text="Trụ sạc: " Foreground="Gray"/>
+                                    <TextBlock Text="{Binding ChargingPostId}" FontWeight="SemiBold" Margin="0,0,15,0"/>
+
+                                    <TextBlock Text="Xe ID: " Foreground="Gray"/>
+                                    <TextBlock Text="{Binding VehicleId}" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Grid.Column="1" Background="White" CornerRadius="6" Padding="10,5" VerticalAlignment="Center" BorderBrush="#2196F3" BorderThickness="1">
+                                <TextBlock Text="{Binding Status}" Foreground="#2196F3" FontWeight="Bold"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock Grid.Row="1" Text="Bạn chưa có lịch đặt nào." 
+                   Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,50,0,0" FontStyle="Italic">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Reservations.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </Grid>
+</Window>
